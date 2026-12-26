@@ -59,3 +59,17 @@ nextflow run main.nf -profile docker \
     --dbsnp_vcf references/dbsnp_146.hg38.vcf.gz \
     --known_indels_vcf references/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz
 ```
+
+## Repository Layout
+```text
+NeoPipe-WES-RNA/
+├── main.nf                     # Master 13-process Nextflow DSL2 workflow
+├── nextflow.config             # Parameters, Conda/Docker/test profiles & reports
+├── conf/                       # Resource tiers (base.config) & test profile (test.config)
+├── modules/local/              # 13 modular DSL2 processes (QC, BWA, GATK4, STAR, HLA, MHC, QA)
+├── bin/                        # Python scripts (pysam RNA pileup, CDS translation, MHCflurry, HTML report)
+├── containers/Dockerfile       # Reproducible Python + pysam + MHCflurry container
+├── assets/samplesheet.csv      # Paired Tumor WES + Normal WES + Tumor RNA manifest
+├── docs/data_sources.md        # SEQC2 (SRP162370) & GRCh38 decoy+HLA provenance
+└── tests/                      # Deterministic chr17 generator, truth table & 6-check QA gate
+```
