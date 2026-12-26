@@ -1,8 +1,11 @@
 #!/usr/bin/env nextflow
 nextflow.enable.dsl = 2
 
-include { FASTQC } from './modules/local/fastqc'
-include { FASTP  } from './modules/local/fastp'
+include { FASTQC          } from './modules/local/fastqc'
+include { FASTP           } from './modules/local/fastp'
+include { REF_INDEX       } from './modules/local/ref_index'
+include { BWA_ALIGN       } from './modules/local/bwa_align'
+include { GATK_PREPROCESS } from './modules/local/gatk_preprocess'
 
 workflow {
     // Parse patient-level samplesheet and emit 3 tagged libraries per patient
@@ -29,4 +32,25 @@ workflow {
     // Phase 2: Raw read QC and adapter/quality trimming
     FASTQC(ch_reads)
     FASTP(ch_reads)
+
+    // Split trimmed reads into DNA (WES) vs. RNA streams
+    ch_dna_reads = FASTP.out.reads.filter { meta, reads -> meta.assay in ['tumor_wes', 'normal_wes'] }
+    ch_rna_reads = FASTP.out.reads.filter { meta, reads -> meta.assay == 'tumor_rna' }
+
+    // Phase 3: Reference indexing, BWA-MEM alignment & GATK4 MarkDuplicates/BQSR
+    ch_fasta = Channel.fromPath(params.fasta, checkIfExists: true)
+    REF_INDEX(ch_fasta)
+
+    BWA_ALIGN(
+        ch_dna_reads,
+        REF_INDEX.out.fasta.first(),
+        REF_INDEX.out.bwa_idx.first()
+    )
+
+    GATK_PREPROCESS(
+        BWA_ALIGN.out.bam,
+        REF_INDEX.out.fasta.first(),
+        REF_INDEX.out.fai.first(),
+        REF_INDEX.out.dict.first()
+    )
 }
