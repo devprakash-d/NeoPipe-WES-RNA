@@ -1,14 +1,16 @@
 #!/usr/bin/env nextflow
 nextflow.enable.dsl = 2
 
-include { FASTQC           } from './modules/local/fastqc'
-include { FASTP            } from './modules/local/fastp'
-include { REF_INDEX        } from './modules/local/ref_index'
-include { BWA_ALIGN        } from './modules/local/bwa_align'
-include { GATK_PREPROCESS  } from './modules/local/gatk_preprocess'
-include { GATK_MUTECT2     } from './modules/local/gatk_mutect2'
-include { STAR_ALIGN       } from './modules/local/star_align'
-include { RNA_VARIANT_EXPR } from './modules/local/rna_variant_expr'
+include { FASTQC            } from './modules/local/fastqc'
+include { FASTP             } from './modules/local/fastp'
+include { REF_INDEX         } from './modules/local/ref_index'
+include { BWA_ALIGN         } from './modules/local/bwa_align'
+include { GATK_PREPROCESS   } from './modules/local/gatk_preprocess'
+include { GATK_MUTECT2      } from './modules/local/gatk_mutect2'
+include { STAR_ALIGN        } from './modules/local/star_align'
+include { RNA_VARIANT_EXPR  } from './modules/local/rna_variant_expr'
+include { HLA_TYPING        } from './modules/local/hla_typing'
+include { ANNOTATE_PEPTIDES } from './modules/local/annotate_peptides'
 
 workflow {
     ch_reads = Channel
@@ -90,6 +92,15 @@ workflow {
 
     RNA_VARIANT_EXPR(
         ch_vcf_plus_rna,
+        ch_gtf.first()
+    )
+
+    // Phase 6: Patient HLA Class I typing + CDS annotation & 8-11-mer peptide extraction
+    HLA_TYPING(ch_rna_bam_by_patient)
+
+    ANNOTATE_PEPTIDES(
+        RNA_VARIANT_EXPR.out.variant_expr,
+        REF_INDEX.out.fasta.first(),
         ch_gtf.first()
     )
 }
