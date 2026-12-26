@@ -6,6 +6,7 @@ include { FASTP           } from './modules/local/fastp'
 include { REF_INDEX       } from './modules/local/ref_index'
 include { BWA_ALIGN       } from './modules/local/bwa_align'
 include { GATK_PREPROCESS } from './modules/local/gatk_preprocess'
+include { GATK_MUTECT2    } from './modules/local/gatk_mutect2'
 
 workflow {
     // Parse patient-level samplesheet and emit 3 tagged libraries per patient
@@ -52,5 +53,25 @@ workflow {
         REF_INDEX.out.fasta.first(),
         REF_INDEX.out.fai.first(),
         REF_INDEX.out.dict.first()
+    )
+
+    // Phase 4: Pair Tumor + Normal BAMs by patient ID and run Mutect2 somatic calling
+    ch_tumor_bam = GATK_PREPROCESS.out.bam
+        .filter { meta, bam, bai -> meta.assay == 'tumor_wes' }
+        .map    { meta, bam, bai -> [ meta.patient, meta.id, bam, bai ] }
+
+    ch_normal_bam = GATK_PREPROCESS.out.bam
+        .filter { meta, bam, bai -> meta.assay == 'normal_wes' }
+        .map    { meta, bam, bai -> [ meta.patient, meta.id, bam, bai ] }
+
+    ch_paired_wes = ch_tumor_bam.join(ch_normal_bam)
+    ch_intervals  = Channel.fromPath(params.intervals_bed, checkIfExists: true)
+
+    GATK_MUTECT2(
+        ch_paired_wes,
+        REF_INDEX.out.fasta.first(),
+        REF_INDEX.out.fai.first(),
+        REF_INDEX.out.dict.first(),
+        ch_intervals.first()
     )
 }

@@ -109,6 +109,8 @@ def main():
                 frag_s = "".join(frag)
                 r1 = add_seq_errors(frag_s[:100])
                 r2 = add_seq_errors(revcomp(frag_s[-100:]))
+                if random.random() < 0.5:
+                    r1, r2 = r2, r1
                 low_tail = random.random() < 0.12
                 if random.random() < 0.08:
                     cut = random.randint(72, 88)
@@ -138,6 +140,8 @@ def main():
                 frag_s = tx_s[f_start:f_start + frag_len]
                 r1 = add_seq_errors(frag_s[:100])
                 r2 = add_seq_errors(revcomp(frag_s[-100:]))
+                if random.random() < 0.5:
+                    r1, r2 = r2, r1
                 low_tail = random.random() < 0.10
                 if random.random() < 0.08:
                     cut = random.randint(72, 88)
@@ -146,9 +150,9 @@ def main():
                 f1.write(f"@{prefix}_{i}/1\n{r1}\n+\n{make_qual(100, low_tail)}\n")
                 f2.write(f"@{prefix}_{i}/2\n{r2}\n+\n{make_qual(100, low_tail)}\n")
 
-    write_wes_pair("HCC1395_WES", 15000, {5150: ("A", 0.40), 20150: ("A", 0.35), 35149: ("A", 0.50)})
-    write_wes_pair("HCC1395BL_WES", 15000, {35149: ("A", 0.50)})
-    write_rna_pair("HCC1395_RNA", 12000)
+    write_wes_pair("HCC1395_WES", 2000, {5150: ("A", 0.40), 20150: ("A", 0.35), 35149: ("A", 0.50)})
+    write_wes_pair("HCC1395BL_WES", 2000, {35149: ("A", 0.50)})
+    write_rna_pair("HCC1395_RNA", 2000)
     print("Generated mini chr17 reference and 6 paired-end FASTQ files successfully.")
 
 if __name__ == "__main__":
