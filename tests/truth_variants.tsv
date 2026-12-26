@@ -1,0 +1,4 @@
+gene	chrom	pos_1based	ref	alt	class	expected_in_rna
+TP53_mini	chr17	5151	G	A	somatic_expressed	yes
+ERBB2_mini	chr17	20151	G	A	somatic_unexpressed	no
+BRCA1_mini	chr17	35150	G	A	germline_het	yes
