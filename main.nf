@@ -12,6 +12,8 @@ include { RNA_VARIANT_EXPR  } from './modules/local/rna_variant_expr'
 include { HLA_TYPING        } from './modules/local/hla_typing'
 include { ANNOTATE_PEPTIDES } from './modules/local/annotate_peptides'
 include { MHC_PREDICT       } from './modules/local/mhc_predict'
+include { PRIORITIZE_REPORT } from './modules/local/prioritize_report'
+include { QA_GATE           } from './modules/local/qa_gate'
 
 workflow {
     ch_reads = Channel
@@ -108,4 +110,19 @@ workflow {
     // Phase 7: MHC Class I binding affinity & agretopicity scoring
     ch_peptides_and_hla = ANNOTATE_PEPTIDES.out.peptides.join(HLA_TYPING.out.alleles)
     MHC_PREDICT(ch_peptides_and_hla)
+
+    // Phase 8: Clinical prioritization, HTML report & automated 6-check QA gate
+    ch_for_report = MHC_PREDICT.out.predictions
+        .join(RNA_VARIANT_EXPR.out.variant_expr)
+        .join(HLA_TYPING.out.alleles)
+
+    PRIORITIZE_REPORT(ch_for_report)
+
+    ch_for_qa = GATK_MUTECT2.out.vcf
+        .join(RNA_VARIANT_EXPR.out.variant_expr)
+        .join(HLA_TYPING.out.alleles)
+        .join(PRIORITIZE_REPORT.out.ranked)
+        .join(PRIORITIZE_REPORT.out.html)
+
+    QA_GATE(ch_for_qa, file("${projectDir}/tests/qa_validate.py", checkIfExists: true))
 }
