@@ -1,0 +1,2 @@
+patient,tumor_wes_r1,tumor_wes_r2,normal_wes_r1,normal_wes_r2,tumor_rna_r1,tumor_rna_r2
+HCC1395,data/fastq/HCC1395_WES_R1.fastq.gz,data/fastq/HCC1395_WES_R2.fastq.gz,data/fastq/HCC1395BL_WES_R1.fastq.gz,data/fastq/HCC1395BL_WES_R2.fastq.gz,data/fastq/HCC1395_RNA_R1.fastq.gz,data/fastq/HCC1395_RNA_R2.fastq.gz
