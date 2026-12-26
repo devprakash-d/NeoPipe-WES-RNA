@@ -11,6 +11,7 @@ include { STAR_ALIGN        } from './modules/local/star_align'
 include { RNA_VARIANT_EXPR  } from './modules/local/rna_variant_expr'
 include { HLA_TYPING        } from './modules/local/hla_typing'
 include { ANNOTATE_PEPTIDES } from './modules/local/annotate_peptides'
+include { MHC_PREDICT       } from './modules/local/mhc_predict'
 
 workflow {
     ch_reads = Channel
@@ -103,4 +104,8 @@ workflow {
         REF_INDEX.out.fasta.first(),
         ch_gtf.first()
     )
+
+    // Phase 7: MHC Class I binding affinity & agretopicity scoring
+    ch_peptides_and_hla = ANNOTATE_PEPTIDES.out.peptides.join(HLA_TYPING.out.alleles)
+    MHC_PREDICT(ch_peptides_and_hla)
 }
