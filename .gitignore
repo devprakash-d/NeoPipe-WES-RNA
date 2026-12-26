@@ -1,0 +1,19 @@
+# Nextflow cache & runtime
+work/
+.nextflow*
+*.nextflow.log*
+
+# Heavy NGS data, references & run outputs
+data/
+references/
+results/
+*.fastq
+*.fastq.gz
+*.fq.gz
+*.bam
+*.bam.bai
+*.cram
+*.vcf.gz
+*.tbi
+*.fa
+*.fasta
