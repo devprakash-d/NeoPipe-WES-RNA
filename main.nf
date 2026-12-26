@@ -1,15 +1,16 @@
 #!/usr/bin/env nextflow
 nextflow.enable.dsl = 2
 
-include { FASTQC          } from './modules/local/fastqc'
-include { FASTP           } from './modules/local/fastp'
-include { REF_INDEX       } from './modules/local/ref_index'
-include { BWA_ALIGN       } from './modules/local/bwa_align'
-include { GATK_PREPROCESS } from './modules/local/gatk_preprocess'
-include { GATK_MUTECT2    } from './modules/local/gatk_mutect2'
+include { FASTQC           } from './modules/local/fastqc'
+include { FASTP            } from './modules/local/fastp'
+include { REF_INDEX        } from './modules/local/ref_index'
+include { BWA_ALIGN        } from './modules/local/bwa_align'
+include { GATK_PREPROCESS  } from './modules/local/gatk_preprocess'
+include { GATK_MUTECT2     } from './modules/local/gatk_mutect2'
+include { STAR_ALIGN       } from './modules/local/star_align'
+include { RNA_VARIANT_EXPR } from './modules/local/rna_variant_expr'
 
 workflow {
-    // Parse patient-level samplesheet and emit 3 tagged libraries per patient
     ch_reads = Channel
         .fromPath(params.input, checkIfExists: true)
         .splitCsv(header: true)
@@ -30,16 +31,16 @@ workflow {
             ]
         }
 
-    // Phase 2: Raw read QC and adapter/quality trimming
+    // Phase 2: Read QC & trimming
     FASTQC(ch_reads)
     FASTP(ch_reads)
 
-    // Split trimmed reads into DNA (WES) vs. RNA streams
     ch_dna_reads = FASTP.out.reads.filter { meta, reads -> meta.assay in ['tumor_wes', 'normal_wes'] }
     ch_rna_reads = FASTP.out.reads.filter { meta, reads -> meta.assay == 'tumor_rna' }
 
-    // Phase 3: Reference indexing, BWA-MEM alignment & GATK4 MarkDuplicates/BQSR
+    // Phase 3: Reference indexing, DNA alignment & GATK4 preprocessing
     ch_fasta = Channel.fromPath(params.fasta, checkIfExists: true)
+    ch_gtf   = Channel.fromPath(params.gtf,   checkIfExists: true)
     REF_INDEX(ch_fasta)
 
     BWA_ALIGN(
@@ -55,7 +56,7 @@ workflow {
         REF_INDEX.out.dict.first()
     )
 
-    // Phase 4: Pair Tumor + Normal BAMs by patient ID and run Mutect2 somatic calling
+    // Phase 4: Paired Tumor-Normal Mutect2 somatic calling
     ch_tumor_bam = GATK_PREPROCESS.out.bam
         .filter { meta, bam, bai -> meta.assay == 'tumor_wes' }
         .map    { meta, bam, bai -> [ meta.patient, meta.id, bam, bai ] }
@@ -73,5 +74,22 @@ workflow {
         REF_INDEX.out.fai.first(),
         REF_INDEX.out.dict.first(),
         ch_intervals.first()
+    )
+
+    // Phase 5: Splice-aware Tumor RNA-seq alignment + TPM & mutant allele expression
+    STAR_ALIGN(
+        ch_rna_reads,
+        REF_INDEX.out.fasta.first(),
+        ch_gtf.first()
+    )
+
+    ch_rna_bam_by_patient = STAR_ALIGN.out.bam
+        .map { meta, bam, bai -> [ meta.patient, bam, bai ] }
+
+    ch_vcf_plus_rna = GATK_MUTECT2.out.vcf.join(ch_rna_bam_by_patient)
+
+    RNA_VARIANT_EXPR(
+        ch_vcf_plus_rna,
+        ch_gtf.first()
     )
 }
