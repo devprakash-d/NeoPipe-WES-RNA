@@ -42,6 +42,20 @@ flowchart TD
 | Epitope Pairs Scored (38 peptides x 5 HLA alleles) | **190 scored**; top anchor neoantigens up to **4.46x agretopicity** |
 | Automated QA Gate (`tests/qa_validate.py`) | **6 / 6 PASS** |
 
+## Benchmark Visuals
+
+### 1. Orientation-Bias Debugging & Runtime Speedup
+[docs/figures/fig1_orientation_benchmark.png]
+*Balancing read-pair strand orientation (50/50 F1R2–F2R1) at clinical ~120x WES depth resolved `GATK4 FilterMutectCalls` orientation-bias rejection, eliminated low-AF error calls, and reduced Phases 2–4 runtime by 13.5x (18m 42s to 1m 23s) on Apple Silicon M1 (8 GB RAM).*
+
+### 2. Multi-Assay DNA vs. RNA Filtering Yield
+[docs/figures/fig2_multiassay_funnel.png]
+*Paired Tumor–Normal WES subtraction rejects germline `BRCA1_mini` (100%), while the `STAR` + `pysam` RNA expression gate filters transcriptionally silent `ERBB2_mini` (0 TPM) and retains expressed `TP53_mini` (36.7% DNA VAF, 43.4% RNA VAF, 640,820.41 TPM).*
+
+### 3. MHC Class I Binding & Differential Agretopicity Landscape
+[docs/figures/fig3_mhc_agretopicity.png]
+*Mutant vs. wild-type predicted binding affinity across the 5 HCC1395 Class I HLA alleles (`TP53_mini` p.V51I), separating anchor-creating Tier 1 neoantigens (`KIFVEVPCI` on `HLA-C*07:01`, 4.46x agretopicity; `CIGKVLGHEMY` on `HLA-A*29:02`, 3.74x) from TCR-facing strong binders.*
+
 ## Quick Start
 
 ```bash
@@ -85,7 +99,7 @@ NeoPipe-WES-RNA/
 ├── bin/                     # Python engines (pysam, CDS, MHCflurry, HTML)
 ├── containers/Dockerfile    # Reproducible Python + pysam + MHCflurry image
 ├── assets/samplesheet.csv   # Paired Tumor/Normal WES + Tumor RNA manifest
-├── docs/data_sources.md     # SEQC2 (SRP162370) & GRCh38 decoy+HLA sources
+├── docs/                    # SEQC2 data sources & benchmark figures (PNG)
 ├── tests/                   # Synthetic chr17 generator & 6-check QA gate
 ├── LICENSE                  # MIT License
 └── README.md                # Pipeline documentation & benchmark summary
